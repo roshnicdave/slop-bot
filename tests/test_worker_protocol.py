@@ -24,7 +24,7 @@ const fs = require('node:fs');
     if (structured) input.response_format={type:'json_object'};
     const response=await worker.fetch(new Request('https://test/run',{
       method:'POST',headers:{Authorization:'Bearer test'},
-      body:JSON.stringify({model:'@cf/qwen/qwen3-30b-a3b-fp8',input})
+      body:JSON.stringify({model:'@cf/mistralai/mistral-small-3.1-24b-instruct',input})
     }),env);
     if(response.status!==200) throw new Error('Request rejected');
     if('tools' in sent) throw new Error('Empty tools reached provider');

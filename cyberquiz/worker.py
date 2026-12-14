@@ -182,7 +182,48 @@ def main():
                                     "SELECT 1 FROM jobs WHERE status IN ('publish_unknown','container_submitting')"
                                 ).fetchone()
                             )
-                            due = deadline(config(), published=published, ready=ready)
+                            from .series import evening, pending, eligible
+
+                            cfg = config()
+                            cut = None
+                            if evening(
+                                cfg, published, dt.datetime.now(dt.timezone.utc)
+                            ):
+                                cut = pending(db)
+                                ready = bool(
+                                    cut
+                                    and cut["status"] in ("series_wait", "rendered")
+                                    and eligible(
+                                        db,
+                                        json.loads(cut["plan"]),
+                                        dt.datetime.now(dt.timezone.utc),
+                                    )
+                                )
+                            due = deadline(cfg, published=published, ready=ready)
+                            if (
+                                cfg.get("publishing_enabled")
+                                and not cfg.get("emergency_pause")
+                                and evening(cfg, published, clock)
+                                and cut
+                                and not ready
+                            ):
+                                from .series import state
+
+                                plan = json.loads(cut["plan"])
+                                check = dt.datetime.now(dt.timezone.utc)
+                                if state(db, plan, check) in (
+                                    "reviewing",
+                                    "awaiting_poll",
+                                ):
+                                    due = min(
+                                        due,
+                                        max(
+                                            check + dt.timedelta(seconds=30),
+                                            dt.datetime.fromisoformat(
+                                                plan["review_until"]
+                                            ),
+                                        ),
+                                    )
                         timeout = max(
                             0, (due - dt.datetime.now(dt.timezone.utc)).total_seconds()
                         )

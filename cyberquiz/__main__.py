@@ -50,9 +50,15 @@ def publish_due(db, cfg, clock=None):
         "SELECT 1 FROM jobs WHERE status IN ('publish_unknown','container_submitting')"
     ).fetchone():
         return False
-    row = db.execute(
-        "SELECT id FROM jobs WHERE approved=1 AND status='rendered' ORDER BY created LIMIT 1"
-    ).fetchone()
+    from . import series
+
+    if series.evening(cfg, published, clock):
+        row = series.select(db, clock)
+    else:
+        row = db.execute(
+            "SELECT id FROM jobs WHERE approved=1 AND status='rendered' "
+            "AND COALESCE(slot,'') NOT LIKE 'series:%' ORDER BY created LIMIT 1"
+        ).fetchone()
     if not row:
         return False
     from .instagram import ContainerUploadFailed, publish

@@ -19,7 +19,8 @@ VOICE = "@cf/deepgram/aura-1"
 VISION = "@cf/meta/llama-3.2-11b-vision-instruct"
 ASR = "@cf/openai/whisper"
 EDITOR = "@cf/mistralai/mistral-small-3.1-24b-instruct"
-REVIEW = "@cf/qwen/qwen3-30b-a3b-fp8"
+REVIEW = EDITOR
+MISTRAL_RATES = (31876, 50488)
 DRAFTER = "@cf/openai/gpt-oss-120b"
 AGENT_OUTPUT_TOKENS = 180
 _drafting = ContextVar("drafting_budget", default=False)
@@ -162,7 +163,7 @@ def reserve(db, operation, kind, neurons):
 
 def request(db, operation, kind, model, body, neurons):
     # No Gateway credits, paid models, model switching, or external paid fallback.
-    if model not in (LLM, EDITOR, REVIEW, DRAFTER, VOICE, VISION, ASR):
+    if model not in (LLM, EDITOR, DRAFTER, VOICE, VISION, ASR):
         raise ValueError("Model is outside the free-only allowlist")
     reserve(db, operation, kind, neurons)
     k = secrets()
@@ -190,6 +191,18 @@ def request(db, operation, kind, model, body, neurons):
             "Cloudflare request outcome unknown; reservation retained"
         ) from None
     if not r.ok:
+        # A retired model cannot recover on retry. Keep provider text private.
+        if r.status_code == 502:
+            try:
+                error = r.json().get("error")
+            except (ValueError, AttributeError):
+                error = None
+            if (
+                isinstance(error, str)
+                and error.startswith("5028:")
+                and "deprecated" in error
+            ):
+                raise RuntimeError(f"Cloudflare retired {model} (5028)")
         raise CloudflareRequestError(
             "Cloudflare returned HTTP "
             + str(r.status_code)
@@ -248,14 +261,10 @@ def llm(
     # At published 4,119 neurons/M input, 34,868/M output. Add 25% headroom.
     model = model or (EDITOR if kind in ("editorial", "chat", "control") else LLM)
     input_rate, output_rate = {
-        EDITOR: (31876, 50488),
+        EDITOR: MISTRAL_RATES,
         LLM: (4119, 34868),
-        REVIEW: (4625, 30475),
         DRAFTER: (31818, 68182),
     }[model]
-    if model == REVIEW:
-        messages = [dict(m) for m in messages]
-        messages[-1]["content"] += "\n/no_think"
     neurons = (
         math.ceil((size * input_rate + max_tokens * output_rate) / 1e6 * 1.25) + 10
     )
@@ -338,15 +347,12 @@ def voice(db, job, label, text, path):
 
 
 def agent_turn(db, operation, messages, tools, *, model=REVIEW):
-    # Workers AI's Qwen schema requires string content on assistant tool calls.
+    # Send string content on assistant tool calls.
     # Preserve the provider-neutral durable transcript, normalize only on send.
     messages = [
         dict(m, content="" if m.get("content") is None else m["content"])
         for m in messages
     ]
-    if model == REVIEW:
-        messages = [dict(m) for m in messages]
-        messages[0]["content"] += "\n/no_think"
     body = {
         "messages": messages,
         "max_tokens": AGENT_OUTPUT_TOKENS,
@@ -360,7 +366,7 @@ def agent_turn(db, operation, messages, tools, *, model=REVIEW):
     size = len(json.dumps(body).encode())
     if size > 44000:
         raise ValueError("Agent context limit reached")
-    input_rate, output_rate = (4625, 30475) if model == REVIEW else (31876, 50488)
+    input_rate, output_rate = MISTRAL_RATES
     neurons = (
         math.ceil((size * input_rate + AGENT_OUTPUT_TOKENS * output_rate) / 1e6 * 1.25)
         + 10

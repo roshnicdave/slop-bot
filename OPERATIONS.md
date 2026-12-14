@@ -219,3 +219,7 @@ again. A confirmed or uncertain Meta submission is never replaced by this refres
 Install the research service, timer and path units from `deploy/`, then enable `cyberquiz-research.timer` and `cyberquiz-research.path`. Research fills three reviewed text plans on a six-hour cadence and after a rendered Reel signals consumption. Run `python -m cyberquiz.research` on the server for a bounded reserve refill; it does not purchase voice or render reserve media. Telegram can inspect exam maps, coverage and the latest reserve outcome through the read-only `curriculum` resource.
 
 The PDF parser only extracts public blueprint text; it downloads neither exam question dumps nor local model weights. Blueprint URLs are configurable and retained with hashes and check dates. The last usable map survives a source outage. Review seed URLs when exam versions change; periodic fetching does not itself discover a new blueprint URL.
+
+## Animated series
+
+See [the studio guide](studio/README.md) for the reserved second slot, private Telegram review, revision handling and the reproducible pilot renderer. Enable `series_enabled` only with an active editorial workflow.

@@ -110,9 +110,16 @@ def notify(db, event, message):
     from .notice_policy import prepare, relevant, current_facts
 
     prepare(db)
+    # The provider that failed to answer cannot reliably compose its own alert.
+    plain_text = None
+    if event.startswith("chat-failed:"):
+        plain_text = (
+            "I received a message but couldn't finish the reply. "
+            "Some actions may already have completed. Check status before retrying."
+        )
     db.execute(
-        "INSERT OR IGNORE INTO notice_texts(event,facts,created,state) VALUES(?,?,?,'pending')",
-        (event, message, now()),
+        "INSERT OR IGNORE INTO notice_texts(event,facts,created,state,text) VALUES(?,?,?,'pending',?)",
+        (event, message, now(), plain_text),
     )
     db.commit()
     row = db.execute("SELECT * FROM notice_texts WHERE event=?", (event,)).fetchone()
@@ -242,6 +249,16 @@ def handle(db, update):
     ):
         return
     text = msg.get("text", "").strip()[:1500]
+    if (
+        not text
+        and msg.get("reply_to_message")
+        and user == config().get("telegram_owner_user_id")
+    ):
+        parent_id = msg["reply_to_message"].get("message_id")
+        if db.execute(
+            "SELECT 1 FROM control WHERE key=?", (f"series-preview:{user}:{parent_id}",)
+        ).fetchone():
+            text = "Attachment feedback: " + msg.get("caption", "")[:1400]
     if not text:
         return
     db.execute("INSERT OR REPLACE INTO telegram_chats VALUES(?,?)", (user, chat["id"]))
@@ -275,6 +292,52 @@ def handle(db, update):
         )
         send(user, message)
         return
+    # Only a direct owner reply to a registered private preview is a review.
+    # Approval records a decision. It never calls the agent or creates a job.
+    parent = msg.get("reply_to_message") or {}
+    if parent.get("message_id") and user == config().get("telegram_owner_user_id"):
+        key = f"series-preview:{user}:{parent['message_id']}"
+        preview = db.execute("SELECT value FROM control WHERE key=?", (key,)).fetchone()
+        if preview:
+            decision = "approved" if text.casefold() == "approve" else "changes"
+            receipt = {"video": preview[0], "decision": decision, "at": now()}
+            db.execute(
+                "INSERT OR REPLACE INTO control VALUES(?,?)",
+                (key + ":review", json.dumps(receipt)),
+            )
+            db.execute(
+                "INSERT INTO telegram_updates VALUES(?,?,?,?,?,?)",
+                (
+                    update["update_id"],
+                    user,
+                    text,
+                    "series_review",
+                    json.dumps(receipt),
+                    now(),
+                ),
+            )
+            db.commit()
+            from .wakeup import signal
+
+            signal()
+            active = (
+                db.execute(
+                    "SELECT 1 FROM jobs WHERE slot=? AND status IN ('series_wait','rendered','container_created')",
+                    ("series:" + preview[0],),
+                ).fetchone()
+                if config().get("series_enabled")
+                else None
+            )
+            if active:
+                send(
+                    user,
+                    "Approved for the evening slot."
+                    if decision == "approved"
+                    else "Feedback saved. This cut is on hold for revision.",
+                )
+            else:
+                send(user, "Review recorded. This preview is outside the active queue.")
+            return
     db.execute(
         "INSERT INTO telegram_updates VALUES(?,?,?,?,?,?)",
         (update["update_id"], user, text, "received", None, now()),

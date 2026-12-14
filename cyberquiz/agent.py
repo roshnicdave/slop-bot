@@ -12,6 +12,23 @@ SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and prod
 
 
 def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
+    # A standalone reference is data, never an instruction to change production.
+    if turn is None and executor is None:
+        ref = re.fullmatch(
+            r"https://(?:www\.)?instagram\.com/reel/([A-Za-z0-9_-]{5,32})/?(?:\?\S*)?",
+            message.strip(),
+        )
+        if ref:
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS reel_references("
+                "user_id INTEGER, shortcode TEXT, created TEXT, PRIMARY KEY(user_id,shortcode))"
+            )
+            db.execute(
+                "INSERT OR IGNORE INTO reel_references VALUES(?,?,?)",
+                (user, ref[1], now()),
+            )
+            db.commit()
+            return "Saved this Reel as a reference. I haven’t watched it or changed the posting plan."
     turn = turn or cloudflare.agent_turn
     executor = executor or execute
     messages = [

@@ -1,0 +1,18 @@
+{
+  "title": "Pre-Seed Peter • 01 • Ship It",
+  "question": "Why does localhost:3000 work on Peter’s laptop but fail on his cofounder’s?",
+  "core_claim": "localhost resolves to a loopback address on the device making the request. The other laptop has no service listening on port 3000.",
+  "lesson": "Loopback addressing and local services",
+  "source_url": "https://www.rfc-editor.org/rfc/rfc6761#section-6.3",
+  "caption": "Peter paid $38 for same-day deployment. 📦\n\nBoth laptops opened localhost:3000. Each browser looked on its own machine. Peter had an app listening on port 3000. His cofounder didn’t.\n\n127.0.0.1 and ::1 are loopback addresses. Changing the port changes which service you ask for on that computer. It won’t take you to Peter’s laptop.\n\nFor a shared demo, deploy the app to a host your testers can reach and send the HTTPS link.\n\nPre-Seed Peter • 01 • Ship It\nFollow @cybersec.peter for the networking lessons these two learn the expensive way.\n\nRFC 6761 §6.3\n#Networking #CCNA #CyberSecurity #VibeCoding",
+  "narration": [
+    "Your broke, chopped homeboy Peter has spent the last three hours gooning to A B Gs on Twitter.",
+    "His Y C application is due in forty-five minutes.",
+    "He opens Claude and types, \"Build me a billion-dollar company. Make no mistakes.\"",
+    "He sends me the demo. Works on his laptop. Mine says connection refused.",
+    "Look at the link. Localhost means this computer. On Peter's laptop, that's Peter's laptop.",
+    "On mine, it points right back at me. I'm not running his app.",
+    "I told him to put the demo on a public server and send Y C the link.",
+    "Peter paid thirty-eight dollars to ship them his laptop."
+  ]
+}

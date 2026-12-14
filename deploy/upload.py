@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory() as temp:
     ):
         src.backup(dest)
     with tarfile.open(temp / "pipeline.tar.gz", "w:gz") as tar:
-        for folder in ["cyberquiz", "tests", "deploy", "cloudflare", "assets"]:
+        for folder in ["cyberquiz", "tests", "deploy", "cloudflare", "assets", "studio"]:
             for path in (root / folder).rglob("*"):
                 if (
                     path.is_file()

@@ -20,6 +20,7 @@ if path.exists():
         "telegram_owner_user_id",
         "preview_recipient_user_ids",
         "adaptive_posting_times",
+        "series_enabled",
     ):
         if key in current:
             defaults[key] = current[key]

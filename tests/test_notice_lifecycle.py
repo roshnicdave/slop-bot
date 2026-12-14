@@ -37,6 +37,21 @@ class NoticeLifecycleTests(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+    def test_chat_failure_alert_skips_inference_and_reaches_owner_once(self):
+        with (
+            patch("cyberquiz.agent.event_reply") as infer,
+            patch("cyberquiz.telegram.send") as send,
+        ):
+            for _ in range(2):
+                notify(self.db, "chat-failed:42", '{"error":"private detail"}')
+            retry_notifications(self.db)
+            infer.assert_not_called()
+            send.assert_called_once()
+            owner, text = send.call_args.args
+            self.assertEqual(owner, 1)
+            self.assertIn("before retrying", text)
+            self.assertNotIn("private detail", text)
+
     def published(self, age=0):
         job = new_job(self.db, "test")
         stamp = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=age)).isoformat()

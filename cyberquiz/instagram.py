@@ -141,6 +141,12 @@ def _publish(db, job, *, immediate=False):
         raise ValueError("Meta needs an HTTPS media URL; set public_media_base_url")
     folder = ROOT / "out" / job
     p = json.loads(row["plan"])
+    if (row["slot"] or "").startswith("series:"):
+        from .series import verify
+
+        if immediate:
+            raise ValueError("Animation reserved for the scheduled slot")
+        verify(db, p, folder / "reel.mp4")
     from .lab_visual import VERSION
     from .visual import PRESENTATION_VERSION
 
@@ -262,6 +268,8 @@ def _publish(db, job, *, immediate=False):
         raise ValueError(
             "Publication paused before final submission; container retained"
         )
+    if (row["slot"] or "").startswith("series:"):
+        verify(db, p, folder / "reel.mp4")
     # Commit BEFORE publishing. On timeout leave publish_unknown and reconcile manually.
     db.execute("UPDATE jobs SET status=? WHERE id=?", ("publish_unknown", job))
     db.commit()

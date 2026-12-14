@@ -6,9 +6,9 @@ The first daily posting slot stays with the technical explainer. With `series_en
 
 Before writing, revisit the owner's recent Telegram references and notes. Use only clips you can actually view to judge timing, tone and how far to push the joke. Check what the relevant community is sharing this week, ideally in the last 72 hours. Verify dates and context, and save links privately with the draft. If a trend cannot be verified, use an original observation without claiming it is trending.
 
-Open on a specific, slightly outrageous social consequence. Think broke-roommate economics, founder status games, or two homeboys acting like a married couple. Give the characters a believable reason to lie, flex or panic. A tiny detail in a group chat, receipt or pitch deck can carry the cultural reference. Write dialogue out loud and cut anything that sounds like a brand trying to talk like a student.
+Start with an oddly precise thing someone does that their friends would recognize. What do they want, what would they never admit, and what can the viewer catch them doing? A recognizable brand or trend is optional. Remove the names and slang during drafting. If the scene loses its joke, rethink the behavior. Let one prop quietly betray the character, then make the next shot change what we understand about it. An absurd premise can also work if everyone takes its consequences seriously. Keep adult-site content out.
 
-Ask what the technical evidence exposes and why the friend would send this to someone. If a risqué line or trending name could land in any episode unchanged, cut it. Keep the mischief, avoid explicit adult-site premises, and let the final beat pay off the opening.
+Plan the first reveal before writing the explanation. Use close-ups to withhold information, widen to reveal it, and cut on an action. Show the technical cause changing the characters’ situation. Avoid repeated desk shots with different text panels. Burn in the actual spoken words in short timed phrases, with strong contrast and clearance from the app controls. Check them against the final audio. Diagram labels are separate.
 
 ## Give the lesson room
 

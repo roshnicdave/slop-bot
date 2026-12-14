@@ -109,7 +109,7 @@ def select(db, clock):
 
 
 def inspect_video(path):
-    # The Lightsail image ships ffmpeg without ffprobe. Decode both streams.
+    # Decode both streams with ffmpeg.
     result = subprocess.run(
         [
             "ffmpeg",
@@ -146,11 +146,11 @@ def inspect_video(path):
         raise ValueError("Need a decodable H.264/AAC Reel with audible narration")
     seconds = int(length[1]) * 3600 + int(length[2]) * 60 + float(length[3])
     if not (
-        8 <= seconds <= 35
+        8 <= seconds <= 45
         and int(size[1]) >= 720
         and int(size[1]) * 16 == int(size[2]) * 9
     ):
-        raise ValueError("Require an 8–35 second vertical Reel")
+        raise ValueError("Require an 8–45 second vertical Reel")
     return {"decode_ok": True, "duration_seconds": seconds}
 
 

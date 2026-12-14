@@ -123,6 +123,21 @@ class SeriesTests(unittest.TestCase):
         self.assertFalse(publish_due(self.db, self.cfg, self.clock))
         self.submit.assert_not_called()
 
+    def test_preview_ahead_does_not_displace_approved_episode(self):
+        first = self.stage(55)
+        with self.assertRaises(ValueError):
+            self.stage(56, after=first)
+        self.reply(55, "approve")
+        second = self.stage(56, after=first)
+        self.reply(56, "More movement")
+        self.assertEqual(series.editing(self.db)["id"], second)
+        new = self.stage(57, replaces=second)
+        self.assertEqual([r["id"] for r in series.queue(self.db)], [first, new])
+        with self.assertRaises(ValueError):
+            self.stage(58, after=first)
+        self.assertTrue(publish_due(self.db, self.cfg, self.clock))
+        self.submit.assert_called_once_with(self.db, first)
+
     def test_replaced_bytes_cannot_ship(self):
         job = self.stage(7)
         self.reply(7, "approve")

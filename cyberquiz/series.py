@@ -1,4 +1,4 @@
-"""One versioned, owner-reviewed animation at a time. The publisher owns all Meta calls."""
+"""Versioned, owner-reviewed animations in posting order. The publisher owns all Meta calls."""
 
 import datetime as dt
 import hashlib
@@ -32,12 +32,27 @@ def evening(cfg, published, clock):
     )
 
 
-def pending(db):
+def queue(db):
     return db.execute(
         "SELECT * FROM jobs WHERE slot LIKE 'series:%' AND status IN "
         "('series_wait','rendered','container_created','container_submitting','publish_unknown') "
-        "ORDER BY created LIMIT 1"
-    ).fetchone()
+        "ORDER BY created, id"
+    ).fetchall()
+
+
+def pending(db):
+    return next(iter(queue(db)), None)
+
+
+def editing(db):
+    rows = queue(db)
+    for row in rows:
+        if (
+            row["status"] == "series_wait"
+            and state(db, json.loads(row["plan"]), dt.datetime.now(UTC)) == "changes"
+        ):
+            return row
+    return next(iter(rows), None)
 
 
 def state(db, plan, clock):
@@ -165,7 +180,21 @@ def stage(db, meta, video, *, pilot=False):
     private.mkdir(mode=0o700, exist_ok=True)
     path = private / (ident + ".mp4")
     with worker_lock():
-        old = pending(db)
+        rows = queue(db)
+        old = next(iter(rows), None)
+        if meta.get("after"):
+            if (
+                len(rows) != 1
+                or old["id"] != meta["after"]
+                or old["status"] != "series_wait"
+                or not eligible(db, json.loads(old["plan"]), dt.datetime.now(UTC))
+                or meta.get("replaces")
+                or pilot
+            ):
+                raise ValueError("Can only queue one preview behind a cleared episode")
+            old = None
+        elif meta.get("replaces"):
+            old = next((r for r in rows if r["id"] == meta["replaces"]), None)
         if old and (
             old["status"] != "series_wait"
             or state(db, json.loads(old["plan"]), dt.datetime.now(UTC)) != "changes"
@@ -267,7 +296,7 @@ def stage(db, meta, video, *, pilot=False):
                     "INSERT INTO jobs(id,created,topic,status,plan,slot) VALUES(?,?,?,'series_wait',?,?)",
                     (
                         ident,
-                        now(),
+                        old["created"] if old else now(),
                         "series:" + meta["lesson"],
                         json.dumps(plan),
                         "series:" + digest,
@@ -289,7 +318,7 @@ if __name__ == "__main__":
     os.umask(0o077)
     db = connect()
     if sys.argv[1:] == ["status"]:
-        row = pending(db)
+        row = editing(db)
         if row:
             plan = json.loads(row["plan"])
             feedback = [
@@ -303,6 +332,7 @@ if __name__ == "__main__":
                 json.dumps(
                     {
                         "feedback": feedback,
+                        "posting_order": [r["id"] for r in queue(db)],
                         "id": row["id"],
                         "title": plan["title"],
                         "status": row["status"],

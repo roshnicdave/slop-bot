@@ -21,3 +21,7 @@ The existing AWS worker handles releases. The separate editorial task handles re
 ## Evaluate
 
 Compare net account follower growth over equal seven-day intervals. At comparable ages, compare shares and saves per thousand reached, watch fraction, and retention around the technical reveal if available. Missing per-Reel follows are unknown. Timing and subject matter can both affect comparisons. Keep a log of recurring props and story consequences so later episodes reward returning viewers without requiring earlier episodes.
+
+## Previewing ahead
+
+One additional private preview may be staged behind a cleared, waiting episode. Set `after` to the first episode's job ID only for that request. Each video has an independent timer and review thread. The status command prioritizes requested edits while the posting order remains chronological. A replacement carries forward the episode's original position. The second example renderer accepts an ordered map of WAV takes from the narration helper.

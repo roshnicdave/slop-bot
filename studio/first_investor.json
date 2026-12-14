@@ -1,0 +1,18 @@
+{
+  "title": "Pre-Seed Peter • 02 • Peter’s First Investor",
+  "question": "Do 17 HTTP requests mean an investor opened the deck 17 times?",
+  "core_claim": "A link preview service can fetch page metadata and images without a human click. A User-Agent header is a clue about the client, not proof of a reader’s identity.",
+  "lesson": "HTTP access logs and automated link previews",
+  "source_url": "https://api.slack.com/robots",
+  "caption": "My equity went from 50% to 25% because a JPEG looked interested.\n\nPeter counted 17 GET requests for /deck. The User-Agent field showed PreviewBot/1.0. A chat app can fetch a page and its thumbnail to make a link preview before the recipient even opens the message.\n\nCheck the requested path, timing and User-Agent together. Clients can set that header themselves, so it’s a clue, not proof of who visited.\n\nPitchChat and its edit behavior are fictional. Real apps vary and may cache previews. For a real example, see api.slack.com/robots.\n\nPre-Seed Peter • 02 • Peter’s First Investor\n@cybersec.peter\n#Networking #CyberSecurity #HTTP #StartupLife",
+  "segments": {
+    "take1v1": "Your broke, chopped homeboy Peter thinks a partner at Andreessen Horowitz opened our pitch deck seventeen times.",
+    "take2v1": "He's touring apartments in San Francisco. Virtually.",
+    "take3v1": "He cut my equity in half, updated his LinkedIn, and started rehearsing his first podcast.",
+    "take4v1": "So I pulled the server logs. Seventeen requests. Same user agent. Preview Bot.",
+    "take5v1": "Every time he edited the message, the chat app fetched our page and thumbnail to rebuild the preview.",
+    "take6v1": "An H T T P request doesn't prove a person clicked.",
+    "take7v1": "The message is still unread.",
+    "take8v1": "Peter's been negotiating against a JPEG."
+  }
+}

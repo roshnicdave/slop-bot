@@ -24,6 +24,20 @@ def rows(db, table, sql, params=()):
     return [dict(r) for r in db.execute(sql, params).fetchall()]
 
 
+def animations(db):
+    if not config().get("series_enabled"):
+        return []
+    from . import series
+
+    clock = series.dt.datetime.now(series.UTC)
+    result = []
+    for row in series.queue(db):
+        plan = json.loads(row["plan"])
+        review = series.state(db, plan, clock) if row["status"] == "series_wait" else row["status"]
+        result.append({"title": plan["title"], "review": review, "lesson": plan["lesson"]})
+    return result
+
+
 def read(db, resource):
     if resource not in CATALOG:
         raise ValueError("Unknown read resource")
@@ -89,6 +103,7 @@ def read(db, resource):
                 "model": model,
             }
         return {
+            "animation_queue": animations(db),
             "ready_count": db.execute(
                 "SELECT COUNT(*) FROM jobs WHERE approved=1 AND status IN ('rendered','container_created')"
             ).fetchone()[0],
@@ -259,7 +274,7 @@ def snapshot(db):
     queue = read(db, "queue")
     active_jobs = queue["recent_jobs"]
     last_post = queue["published"][0] if queue["published"] else {}
-    queue = {k: queue[k] for k in ("ready_count", "ready", "published_total")}
+    queue = {k: queue[k] for k in ("animation_queue", "ready_count", "ready", "published_total")}
     queue["ready"] = [
         {k: item.get(k) for k in ("id", "question", "topic")} for item in queue["ready"]
     ]

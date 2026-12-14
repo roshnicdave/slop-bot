@@ -16,7 +16,7 @@ Run `python -m cyberquiz.series status` in the server virtual environment. For a
 
 Reply directly to the preview. APPROVE clears that version for its scheduled slot. Any other reply holds it. A production editor reads the feedback with the status command, revises the cut and stages a replacement using the old job ID as `replaces`. Each replacement starts a fresh hour. A full hour without a reply clears the cut only after a successful Telegram poll past the deadline. Delayed feedback before submission also holds it. A stop request must stay on hold. Staging never posts directly to Instagram.
 
-The existing AWS worker handles releases. The separate editorial task handles research, rendering, and requested edits. If the editor is unavailable, no new episode is invented or substituted. Unpublished video stays in the private series directory until release. The one-time pilot migration accepts only the exact already-previewed file authorized by the owner.
+The Google VM worker handles releases. The separate editorial task handles research, rendering, and requested edits. If the editor is unavailable, no new episode is invented or substituted. Unpublished video stays in the private series directory until release. The one-time pilot migration accepts only the exact already-previewed file authorized by the owner.
 
 ## Evaluate
 

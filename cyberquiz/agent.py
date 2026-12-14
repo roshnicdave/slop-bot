@@ -14,6 +14,12 @@ SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and prod
 def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
     # A standalone reference is data, never an instruction to change production.
     if turn is None and executor is None:
+        if message.strip().lower() == "/queue":
+            queue = snapshot(db)["queue"]
+            lines = [f"Ready Reels: {queue['ready_count']}", "Animation queue"]
+            for i, item in enumerate(queue["animation_queue"], 1):
+                lines.append(f"{i}. {item['title']} ({item['review']})")
+            return "\n".join(lines if queue["animation_queue"] else lines + ["Empty"])
         ref = re.fullmatch(
             r"https://(?:www\.)?instagram\.com/reel/([A-Za-z0-9_-]{5,32})/?(?:\?\S*)?",
             message.strip(),

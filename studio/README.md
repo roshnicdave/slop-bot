@@ -2,6 +2,14 @@
 
 The first daily posting slot stays with the technical explainer. With `series_enabled` and two scheduled slots, the second is reserved for a reviewed animation. If it is empty, held for feedback, or waiting on Telegram, leave it empty. The server uses the account timezone, current slots, spacing, pause switches and existing Meta publication ledger.
 
+## Find a hook worth sending to a friend
+
+Before writing, revisit the owner's recent Telegram references and notes. Use only clips you can actually view to judge timing, tone and how far to push the joke. Check what the relevant community is sharing this week, ideally in the last 72 hours. Verify dates and context, and save links privately with the draft. If a trend cannot be verified, use an original observation without claiming it is trending.
+
+Open on a specific, slightly outrageous social consequence. Think broke-roommate economics, founder status games, or two homeboys acting like a married couple. Give the characters a believable reason to lie, flex or panic. A tiny detail in a group chat, receipt or pitch deck can carry the cultural reference. Write dialogue out loud and cut anything that sounds like a brand trying to talk like a student.
+
+Ask what the technical evidence exposes and why the friend would send this to someone. If a risqué line or trending name could land in any episode unchanged, cut it. Keep the mischief, avoid explicit adult-site premises, and let the final beat pay off the opening.
+
 ## Give the lesson room
 
 Keep the founder skit and punchline. For new cuts, aim for roughly 60% of the runtime teaching a practical networking, CCNA or security skill through the action. Use 35–45 seconds when useful. A joke can also teach. Skip filler.

@@ -136,8 +136,9 @@ def _publish(db, job, *, immediate=False):
         raise ValueError(
             "Another publication has an unknown result; reconcile it first"
         )
-    base = cfg["public_media_base_url"].rstrip("/")
-    if urlparse(base).scheme != "https":
+    bucket = cfg.get("reel_bucket")
+    base = cfg.get("public_media_base_url", "").rstrip("/")
+    if not bucket and urlparse(base).scheme != "https":
         raise ValueError("Meta needs an HTTPS media URL; set public_media_base_url")
     folder = ROOT / "out" / job
     p = json.loads(row["plan"])
@@ -193,6 +194,9 @@ def _publish(db, job, *, immediate=False):
         validate(p)
         source_evidence(p)  # recheck dates/facts at posting time
     if not row["container_id"]:
+        video_url = f"{base}/{job}/reel.mp4"
+        if bucket:
+            video_url = stage_reel(bucket, job, folder / "reel.mp4")
         db.execute("UPDATE jobs SET status=? WHERE id=?", ("container_submitting", job))
         db.commit()
         # If the response is lost, do not automatically create another container.
@@ -202,7 +206,7 @@ def _publish(db, job, *, immediate=False):
                 keys["IG_USER_ID"] + "/media",
                 data={
                     "media_type": "REELS",
-                    "video_url": f"{base}/{job}/reel.mp4",
+                    "video_url": video_url,
                     "caption": p["caption"],
                     "share_to_feed": "true",
                 },
@@ -426,3 +430,17 @@ def refresh_token_if_due():
     from .connect_instagram import save_keys
 
     save_keys({"IG_ACCESS_TOKEN": data["access_token"], "IG_TOKEN_REFRESHED_AT": now()})
+
+
+def stage_reel(bucket, job, path):
+    """Give Meta temporary read access to one object in a private bucket."""
+    from datetime import timedelta
+    from pathlib import Path
+    from google.cloud import storage
+
+    key = Path.home() / ".config/cyber-quiz/reels.json"
+    client = storage.Client.from_service_account_json(str(key))
+    blob = client.bucket(bucket).blob(f"{job}/reel.mp4")
+    blob.upload_from_filename(str(path), content_type="video/mp4", timeout=90)
+    return blob.generate_signed_url(version="v4", expiration=timedelta(hours=2),
+                                    method="GET", api_access_endpoint="https://storage.googleapis.com")

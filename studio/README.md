@@ -2,6 +2,12 @@
 
 The first daily posting slot stays with the technical explainer. With `series_enabled` and two scheduled slots, the second is reserved for a reviewed animation. If it is empty, held for feedback, or waiting on Telegram, leave it empty. The server uses the account timezone, current slots, spacing, pause switches and existing Meta publication ledger.
 
+## Keep the series alive
+
+Read the private continuity log in ../../work/series/continuity.md when available. Verify what actually published before treating a draft as history. Track the founders’ stakes, promises, technical skills taught and shots used. Give a new viewer the necessary context in one beat. Close the technical question in this episode. Let a social consequence carry into a later episode and pay it off within a few cuts. Rotate who is right and who pays for the mistake.
+
+Every seven releases, compare similar-age saves and shares per thousand reached, watch fraction and account growth. Use follows per reach when available. Test one change at a time. Revisit neglected CCNA skills through new situations. Never repeat a breakout joke just to fill the schedule.
+
 ## Find a hook worth sending to a friend
 
 Before writing, revisit the owner's recent Telegram references and notes. Use only clips you can actually view to judge timing, tone and how far to push the joke. Check what the relevant community is sharing this week, ideally in the last 72 hours. Verify dates and context, and save links privately with the draft. If a trend cannot be verified, use an original observation without claiming it is trending.

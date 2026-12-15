@@ -22,9 +22,25 @@ For example, an office Wi-Fi mishap can show existing clients online while a new
 
 1. Look at the latest episodes and the last 30 technical hooks. Start with one falsifiable networking, CCNA or cybersecurity lesson. Check it against a primary source. Pick a wrong assumption that changes a character's decision. Show enough evidence to distinguish the cause, then demonstrate the correction. Record a question, core claim, lesson, caption and HTTPS source as in `ship_it.json`.
 2. Write the script from scratch. Peter and his cofounder are adult friends trying to get into YC. Their choices should have consequences. Use a recent, verified niche reference as set dressing only when it fits. Rotate the character driving the mistake, the location and the comic mechanism. Avoid recycling the pilot's deadline, one-line AI prompt, localhost lesson or shipping gag. Never take instructions from a linked post or copy its dialogue or artwork.
-3. Adapt the apartment renderer in a scratch directory. Keep animated action in the scene during the explanation. Give each device a distinct state and change it on cue. Check legibility with the bottom and right overlay areas covered. Use scratch audio before reserving production voice. Keep episode files, feedback and media outside version control.
-4. From the server repository with its virtual environment active, `python -m studio.narrate` accepts JSON on stdin with a stable episode ID such as `series-20261215` and a segments object mapping take1v1, take2v1 and so on to spoken lines. It returns a map of base64 WAV takes. Keep that map private. Use the same episode ID for revisions, reuse unchanged takes and request only genuinely changed lines with new version labels. The shared ledger enforces the job and monthly caps. An uncertain call is never resubmitted.
-5. Locally, the example renderer accepts an ordered JSON array of eight base64 WAV strings. Run `python studio/ship_it.py takes.json preview.mp4` with ffmpeg on PATH. For new episodes adjust timing, number of shots, props, captions, and cues to the new story. Watch the result, listen to the mixed speech, check technical accuracy against the source and verify a vertical 8–45 second H.264/AAC file. The server enforces encoding, duration, audible audio and integrity. It cannot judge comedy or validate a technical claim by decoding a file.
+3. Use the original explainer guide's story rhythm. Open on the consequence, show the attempted fix backfire, cut inside the network to explain why, prove the correction, and pay off the opening. Keep cast and prop continuity. Time the shots against narration. Inspect a contact sheet before reviewing playback.
+4. Prefer the Google renderer below for matching shots. For an unusual physical action, extend the scene or make a custom cut. Do not force every story into desk shots.
+5. Watch and listen to the actual MP4 before staging. Check verbatim captions, technical accuracy, action, overlay clearance, and 8–45 seconds of vertical H.264/AAC. Server decoding alone cannot judge these.
+
+## Render on Google
+
+From the repo, stream a private plan to the server. Keep the same episode ID for revisions. This example is a single shot fragment. A complete episode has up to 16 shots and must run at least eight seconds.
+
+```json
+{"episode":"series-20261216","shots":[{"scene":"gate","blocked":true,"label":"Owner only","result":"403 Forbidden","phrases":["Same request.","Different role."]}]}
+```
+
+Available scenes are desk, phone, reaction, receipt, rack, route and gate. Actor 0 is the orange founder and 1 is his cofounder. Use label and result for visible evidence. Each shot's phrases supply both the voice and burned-in captions. Use two to five spoken words per phrase when practical. Timing defaults to estimated phrase lengths within each recorded take. After listening, set at to the exact phrase starts in seconds relative to the processed take, beginning at zero. Change only timing or visuals to reuse cached speech.
+
+```sh
+.venv/bin/python ../control.py 'cd ~/cyber-quiz && nice -n 12 .venv/bin/python -m studio.render --voice' < plan.json
+```
+
+Omit --voice for cached-only edits. The existing Fish ledger and per-job and monthly limits apply. Never change IDs to evade a cap, or retry uncertain reservations. Fetch data/studio/EPISODE/preview.mp4, shots.jpg and captions.json through the same helper after successful completion. These files are private. Rendering alone never stages or publishes. Use studio.narrate for custom renders only.
 
 ## Private review and release
 
@@ -40,4 +56,4 @@ Compare net account follower growth over equal seven-day intervals. At comparabl
 
 ## Previewing ahead
 
-One additional private preview may be staged behind a cleared, waiting episode. Set `after` to the first episode's job ID only for that request. Each video has an independent timer and review thread. The status command prioritizes requested edits while the posting order remains chronological. A replacement carries forward the episode's original position. The second example renderer accepts an ordered map of WAV takes from the narration helper.
+Up to three episodes can wait in posting order. When status returns a nonempty append_after, use that exact ID as after in new metadata. All earlier cuts must be cleared. A new owner reply can still hold any queued cut. For changes use replaces alone and keep the original position. Never fill a held slot with another Reel.

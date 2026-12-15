@@ -9,9 +9,9 @@ import subprocess
 import uuid
 from zoneinfo import ZoneInfo
 
-from .store import ROOT, now, config, transaction, worker_lock
+from .store import ROOT, config, now, transaction, worker_lock
 
-UTC = dt.timezone.utc
+UTC = dt.UTC
 
 
 def value(db, key):
@@ -38,6 +38,21 @@ def queue(db):
         "('series_wait','rendered','container_created','container_submitting','publish_unknown') "
         "ORDER BY created, id"
     ).fetchall()
+
+
+def append_after(db):
+    rows = queue(db)
+    clock = dt.datetime.now(UTC)
+    if (
+        rows
+        and len(rows) < 3
+        and all(
+            r["status"] == "series_wait" and eligible(db, json.loads(r["plan"]), clock)
+            for r in rows
+        )
+    ):
+        return rows[-1]["id"]
+    return None
 
 
 def pending(db):
@@ -183,15 +198,8 @@ def stage(db, meta, video, *, pilot=False):
         rows = queue(db)
         old = next(iter(rows), None)
         if meta.get("after"):
-            if (
-                len(rows) != 1
-                or old["id"] != meta["after"]
-                or old["status"] != "series_wait"
-                or not eligible(db, json.loads(old["plan"]), dt.datetime.now(UTC))
-                or meta.get("replaces")
-                or pilot
-            ):
-                raise ValueError("Can only queue one preview behind a cleared episode")
+            if meta.get("replaces") or pilot or meta["after"] != append_after(db):
+                raise ValueError("Append only behind a cleared queue with space")
             old = None
         elif meta.get("replaces"):
             old = next((r for r in rows if r["id"] == meta["replaces"]), None)
@@ -313,6 +321,7 @@ def stage(db, meta, video, *, pilot=False):
 
 if __name__ == "__main__":
     import sys
+
     from .store import connect
 
     os.umask(0o077)
@@ -333,6 +342,7 @@ if __name__ == "__main__":
                     {
                         "feedback": feedback,
                         "posting_order": [r["id"] for r in queue(db)],
+                        "append_after": append_after(db),
                         "id": row["id"],
                         "title": plan["title"],
                         "status": row["status"],

@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
 from cyberquiz import series, store, telegram
 from cyberquiz.__main__ import publish_due
 
@@ -17,28 +18,28 @@ class SeriesTests(unittest.TestCase):
         self.db = store.connect(self.root / "data/db")
         self.addCleanup(self.db.close)
         telegram.tables(self.db)
-        self.cfg = dict(
-            series_enabled=True,
-            publishing_enabled=True,
-            generation_enabled=True,
-            posts_per_day=2,
-            slots=["08:00", "20:00"],
-            timezone="UTC",
-            telegram_owner_user_id=8,
-            telegram_allowed_user_ids=[8],
-            preview_recipient_user_ids=[8],
-        )
-        self.clock = dt.datetime.now(dt.timezone.utc).replace(
+        self.cfg = {
+            "series_enabled": True,
+            "publishing_enabled": True,
+            "generation_enabled": True,
+            "posts_per_day": 2,
+            "slots": ["08:00", "20:00"],
+            "timezone": "UTC",
+            "telegram_owner_user_id": 8,
+            "telegram_allowed_user_ids": [8],
+            "preview_recipient_user_ids": [8],
+        }
+        self.clock = dt.datetime.now(dt.UTC).replace(
             hour=20, minute=0, second=0, microsecond=0
         )
-        self.meta = dict(
-            title="One",
-            question="Why?",
-            core_claim="A",
-            lesson="L",
-            source_url="https://example.org/",
-            caption="C",
-        )
+        self.meta = {
+            "title": "One",
+            "question": "Why?",
+            "core_claim": "A",
+            "lesson": "L",
+            "source_url": "https://example.org/",
+            "caption": "C",
+        }
         for path, value in [(series, "ROOT"), (store, "ROOT")]:
             self.enterContext(patch.object(path, value, self.root))
         self.enterContext(patch.object(series, "config", return_value=self.cfg))
@@ -59,23 +60,25 @@ class SeriesTests(unittest.TestCase):
         self.db.commit()
 
     def stage(self, n, **extra):
-        self.api.return_value = dict(
-            message_id=n, chat={"id": 8}, date=int(self.clock.timestamp())
-        )
+        self.api.return_value = {
+            "message_id": n,
+            "chat": {"id": 8},
+            "date": int(self.clock.timestamp()),
+        }
         return series.stage(self.db, dict(self.meta, **extra), str(n).encode())
 
-    def reply(self, n, text):
+    def reply(self, n, text, update_id=None):
         telegram.handle(
             self.db,
-            dict(
-                update_id=n,
-                message=dict(
+            {
+                "update_id": update_id or n,
+                "message": dict(
                     text=text,
                     chat={"id": 8, "type": "private"},
                     reply_to_message={"message_id": n},
                     **{"from": {"id": 8}},
                 ),
-            ),
+            },
         )
 
     def test_never_fall_back_and_keep_morning(self):
@@ -137,6 +140,26 @@ class SeriesTests(unittest.TestCase):
             self.stage(58, after=first)
         self.assertTrue(publish_due(self.db, self.cfg, self.clock))
         self.submit.assert_called_once_with(self.db, first)
+
+    def test_three_cut_buffer_stops_at_feedback_or_capacity(self):
+        first = self.stage(60)
+        self.reply(60, "approve")
+        second = self.stage(61, after=first)
+        self.assertIsNone(series.append_after(self.db))
+        self.reply(61, "approve")
+        self.assertEqual(series.append_after(self.db), second)
+        with self.assertRaises(ValueError):
+            self.stage(62, after=first)
+        third = self.stage(63, after=second)
+        self.reply(63, "approve")
+        self.assertIsNone(series.append_after(self.db))
+        with self.assertRaises(ValueError):
+            self.stage(64, after=third)
+        self.reply(61, "Hold this", update_id=65)
+        self.assertEqual(series.editing(self.db)["id"], second)
+        self.assertEqual(
+            [r["id"] for r in series.queue(self.db)], [first, second, third]
+        )
 
     def test_replaced_bytes_cannot_ship(self):
         job = self.stage(7)

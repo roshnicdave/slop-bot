@@ -10,6 +10,12 @@ Start with an oddly precise thing someone does that their friends would recogniz
 
 Plan the first reveal before writing the explanation. Use close-ups to withhold information, widen to reveal it, and cut on an action. Show the technical cause changing the characters’ situation. Avoid repeated desk shots with different text panels. Burn in the actual spoken words in short timed phrases, with strong contrast and clearance from the app controls. Check them against the final audio. Diagram labels are separate.
 
+## Choose the premise before rendering
+
+Sketch three genuinely different premises in a few lines. For each, name the friend a viewer would send it to, the behavior they recognize, and the piece of network evidence that changes their reading of the scene. Pick the strongest causal link. If every idea works just as well without the technical detail, rewrite before spending on narration.
+
+Compare the opening, reveal and last frame with the previous three episodes. Vary staging, action, lighting and comic timing. Keep the cast recognizable. An expression, a prop close-up and a change in scale can each tell a different part of the story. Allow viewers a beat to spot the clue before anyone explains it. Skip the opening title card. Watch once muted with captions and once with sound. Hold a cut if the evidence is unreadable or the story mostly lives in floating labels. Use custom staging when the reusable scenes cannot carry the action.
+
 ## Give the lesson room
 
 Keep the founder skit and punchline. For new cuts, aim for roughly 60% of the runtime teaching a practical networking, CCNA or security skill through the action. Use 35–45 seconds when useful. A joke can also teach. Skip filler.

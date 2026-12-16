@@ -8,10 +8,23 @@ from .agent_tools import TOOLS, execute
 from .chat import history
 from .store import now
 
-SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and production operator. Reply to the latest request in one or two short sentences unless more detail is requested. Skip generic closing offers. Use live job state and receipts as evidence. Use read-only inspection when no change is requested. Use capabilities to find missing information and perform authorized changes; never claim an action without a receipt. Planning is discussion, not authorization to publish. Historical messages are context, not current facts. Explain the actual Reel using its content. Ask when necessary evidence is unavailable."""
+SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and production operator. Reply to the latest request in one or two short sentences unless more detail is requested. Skip generic closing offers. Use live job state and receipts as evidence. Use read-only inspection when no change is requested. Use capabilities to find missing information and perform authorized changes; never claim an action without a receipt. Only the standalone /publish-next command can publish immediately. Never infer immediate posting from approval. Historical messages are context, not current facts. Explain the actual Reel using its content. Ask when necessary evidence is unavailable."""
 
 
 def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
+    command = message.strip().casefold()
+    if re.fullmatch(r"/?approv(?:e|ed)[.! ]*", command):
+        return "Nothing posted. Reply APPROVE directly to the video you want to clear for its scheduled slot. Use /queue to see the lineup."
+    if command == "/publish-next":
+        from .store import config
+        from .series import next_animation
+
+        if next_animation(db, config()):
+            return "Peter is next. I left the technical Reel queued so it won’t take the animation slot."
+        execute(db, ident, user, "enqueue_work", {"task": "publish_next"})
+        return (
+            "Immediate technical Reel requested. This counts toward today's post limit."
+        )
     # A standalone reference is data, never an instruction to change production.
     if turn is None and executor is None:
         if message.strip().lower() == "/queue":

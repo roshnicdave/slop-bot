@@ -81,10 +81,24 @@ class SeriesTests(unittest.TestCase):
             },
         )
 
-    def test_never_fall_back_and_keep_morning(self):
+    def test_missed_animation_prevents_back_to_back_quizzes(self):
         self.assertFalse(publish_due(self.db, self.cfg, self.clock))
         self.stage(5)
         self.assertFalse(publish_due(self.db, self.cfg, self.clock))
+        tomorrow = self.clock.replace(hour=8) + dt.timedelta(days=1)
+        self.assertFalse(publish_due(self.db, self.cfg, tomorrow))
+        self.submit.assert_not_called()
+        self.reply(5, "approve")
+        self.assertTrue(publish_due(self.db, self.cfg, tomorrow.replace(hour=20)))
+        self.submit.assert_called_once_with(self.db, series.pending(self.db)["id"])
+
+    def test_animation_cannot_repeat_even_if_morning_missed(self):
+        self.db.execute("UPDATE jobs SET slot='series:previous' WHERE id='first'")
+        self.db.commit()
+        self.stage(8)
+        self.reply(8, "approve")
+        self.assertFalse(publish_due(self.db, self.cfg, self.clock))
+        self.submit.assert_not_called()
         tomorrow = self.clock.replace(hour=8) + dt.timedelta(days=1)
         self.assertTrue(publish_due(self.db, self.cfg, tomorrow))
         self.submit.assert_called_once_with(self.db, "regular")

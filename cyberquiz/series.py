@@ -32,6 +32,16 @@ def evening(cfg, published, clock):
     )
 
 
+def next_animation(db, cfg):
+    """Use confirmed publications across midnight. None means either can start."""
+    if not cfg.get("series_enabled") or cfg.get("posts_per_day") != 2:
+        return None
+    last = db.execute(
+        "SELECT slot FROM jobs WHERE published_at IS NOT NULL ORDER BY published_at DESC LIMIT 1"
+    ).fetchone()
+    return None if not last else not (last[0] or "").startswith("series:")
+
+
 def queue(db):
     return db.execute(
         "SELECT * FROM jobs WHERE slot LIKE 'series:%' AND status IN "

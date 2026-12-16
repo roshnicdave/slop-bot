@@ -137,6 +137,11 @@ def _publish(db, job, *, immediate=False):
             "Another publication has an unknown result; reconcile it first"
         )
     bucket = cfg.get("reel_bucket")
+    from .series import next_animation
+
+    required = next_animation(db, cfg)
+    if required is not None and (row["slot"] or "").startswith("series:") != required:
+        raise ValueError("That would repeat the previous Reel format.")
     base = cfg.get("public_media_base_url", "").rstrip("/")
     if not bucket and urlparse(base).scheme != "https":
         raise ValueError("Meta needs an HTTPS media URL; set public_media_base_url")
@@ -442,5 +447,9 @@ def stage_reel(bucket, job, path):
     client = storage.Client.from_service_account_json(str(key))
     blob = client.bucket(bucket).blob(f"{job}/reel.mp4")
     blob.upload_from_filename(str(path), content_type="video/mp4", timeout=90)
-    return blob.generate_signed_url(version="v4", expiration=timedelta(hours=2),
-                                    method="GET", api_access_endpoint="https://storage.googleapis.com")
+    return blob.generate_signed_url(
+        version="v4",
+        expiration=timedelta(hours=2),
+        method="GET",
+        api_access_endpoint="https://storage.googleapis.com",
+    )

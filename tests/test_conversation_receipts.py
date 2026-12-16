@@ -68,13 +68,38 @@ class AgentLoopTests(unittest.TestCase):
                 ),
                 patch("cyberquiz.wakeup.signal"),
             ):
+                db.execute(
+                    "INSERT INTO telegram_updates VALUES(42,1001,'/publish-next','chat_running',NULL,'now')"
+                )
                 first = execute(db, 42, 1001, "enqueue_work", {"task": "publish_next"})
                 second = execute(db, 42, 1001, "enqueue_work", {"task": "publish_next"})
                 self.assertEqual(first["request_id"], second["request_id"])
                 self.assertEqual(
-                    db.execute("SELECT COUNT(*) FROM telegram_updates").fetchone()[0], 1
+                    db.execute(
+                        "SELECT COUNT(*) FROM telegram_updates WHERE id<0"
+                    ).fetchone()[0],
+                    1,
                 )
             db.close()
+
+    def test_unlinked_approval_cannot_publish(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = connect(Path(folder) / "db")
+            self.addCleanup(db.close)
+            tables(db)
+            db.execute(
+                "INSERT INTO telegram_updates VALUES(42,1001,'APPROVE','chat_running',NULL,'now')"
+            )
+            with patch(
+                "cyberquiz.agent_tools.config",
+                return_value={"telegram_allowed_user_ids": [1001]},
+            ):
+                self.assertIn("Nothing posted", run(db, 42, 1001, "APPROVE"))
+                with self.assertRaisesRegex(ValueError, "publish-next"):
+                    execute(db, 42, 1001, "enqueue_work", {"task": "publish_next"})
+            self.assertIsNone(
+                db.execute("SELECT 1 FROM telegram_updates WHERE id<0").fetchone()
+            )
 
     def test_plain_conversation_is_one_model_turn_without_command_router(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -94,24 +119,53 @@ class AgentLoopTests(unittest.TestCase):
 
     def test_quota_deferral_resumes_after_tools_without_repeating_them(self):
         from cyberquiz.cloudflare import FreeQuotaDeferred
+
         with tempfile.TemporaryDirectory() as folder:
             db = connect(Path(folder) / "db")
             tables(db)
             executed = []
+
             def executor(db, ident, user, name, args):
                 executed.append(name)
                 return {"saved_id": 1}
+
             def limited(db, op, messages, tools):
                 if op.endswith(":0"):
-                    return {"tool_calls": [{"name": "save_preference", "arguments": {"text": "More varied subjects"}}]}
+                    return {
+                        "tool_calls": [
+                            {
+                                "name": "save_preference",
+                                "arguments": {"text": "More varied subjects"},
+                            }
+                        ]
+                    }
                 raise FreeQuotaDeferred("Wait for free reset")
+
             def recovered(db, op, messages, tools):
                 self.assertTrue(op.endswith(":1"))
                 self.assertEqual(messages[-1]["role"], "tool")
                 return {"content": "Saved your advice."}
+
             with patch("cyberquiz.agent.snapshot", return_value={}):
                 with self.assertRaises(FreeQuotaDeferred):
-                    run(db, 9, 1001, "More varied subjects", turn=limited, executor=executor)
-                self.assertEqual(run(db, 9, 1001, "More varied subjects", turn=recovered, executor=executor), "Saved your advice.")
+                    run(
+                        db,
+                        9,
+                        1001,
+                        "More varied subjects",
+                        turn=limited,
+                        executor=executor,
+                    )
+                self.assertEqual(
+                    run(
+                        db,
+                        9,
+                        1001,
+                        "More varied subjects",
+                        turn=recovered,
+                        executor=executor,
+                    ),
+                    "Saved your advice.",
+                )
             self.assertEqual(executed, ["save_preference"])
             db.close()

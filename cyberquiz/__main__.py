@@ -52,7 +52,11 @@ def publish_due(db, cfg, clock=None):
         return False
     from . import series
 
-    if series.evening(cfg, published, clock):
+    animation = series.evening(cfg, published, clock)
+    required = series.next_animation(db, cfg)
+    if required is not None and animation != required:
+        return False
+    if animation:
         row = series.select(db, clock)
     else:
         row = db.execute(

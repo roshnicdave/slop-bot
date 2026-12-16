@@ -25,6 +25,10 @@ def publish_next(db, request_id):
         cfg = config()
         if cfg.get("emergency_pause") or not cfg.get("publishing_enabled"):
             raise ValueError("Posting is paused. Ask me to resume first.")
+        from .series import next_animation
+
+        if next_animation(db, cfg):
+            raise ValueError("The next slot is reserved for a reviewed animation.")
         if not check():
             raise ValueError("Instagram authorization needs renewal.")
         if db.execute(

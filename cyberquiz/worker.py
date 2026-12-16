@@ -182,7 +182,12 @@ def main():
                                     "SELECT 1 FROM jobs WHERE status IN ('publish_unknown','container_submitting')"
                                 ).fetchone()
                             )
-                            from .series import evening, pending, eligible
+                            from .series import (
+                                evening,
+                                pending,
+                                eligible,
+                                next_animation,
+                            )
 
                             cfg = config()
                             cut = None
@@ -199,6 +204,11 @@ def main():
                                         dt.datetime.now(dt.timezone.utc),
                                     )
                                 )
+                            required = next_animation(db, cfg)
+                            if required is not None and required != evening(
+                                cfg, published, clock
+                            ):
+                                ready = False
                             due = deadline(cfg, published=published, ready=ready)
                             if (
                                 cfg.get("publishing_enabled")

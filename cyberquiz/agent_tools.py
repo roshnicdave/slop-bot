@@ -56,12 +56,11 @@ TOOLS = [
     ),
     tool(
         "enqueue_work",
-        "Submit work for execution, rather than only changing settings. publish_next publishes the next ready Reel immediately; create_preview generates a preview; show_preview delivers it; research refreshes the configured daily primary-source feeds, not arbitrary topic or live-news searches; ensure_ready replenishes the queue. Publication must be enabled first. Completion is asynchronous.",
+        "Submit work for execution, rather than only changing settings. Immediate posting requires a separate /publish-next command. create_preview generates a preview; show_preview delivers it; research refreshes the configured daily primary-source feeds, not arbitrary topic or live-news searches; ensure_ready replenishes the queue. Publication must be enabled first. Completion is asynchronous.",
         {
             "task": {
                 "type": "string",
                 "enum": [
-                    "publish_next",
                     "create_preview",
                     "show_preview",
                     "research",
@@ -129,6 +128,15 @@ def execute(db, update_id, user, name, args):
             "ensure_ready": "/refill",
         }
         task = args["task"]
+        if task == "publish_next":
+            parent = db.execute(
+                "SELECT command FROM telegram_updates WHERE id=? AND user_id=? AND id>0",
+                (update_id, user),
+            ).fetchone()
+            if not parent or parent[0].strip().casefold() != "/publish-next":
+                raise ValueError(
+                    "Immediate publication requires /publish-next. Approval only clears review."
+                )
         if task not in commands:
             raise ValueError("Unknown task")
         # Stable child IDs permit several distinct tasks in one conversation turn.

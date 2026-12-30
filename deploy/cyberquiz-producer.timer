@@ -1,0 +1,7 @@
+[Unit]
+Description=Prepare once per Pacific day and resume unfinished work
+[Timer]
+OnCalendar=*-*-* 10,13,16:15:00 America/Los_Angeles
+Persistent=true
+[Install]
+WantedBy=timers.target

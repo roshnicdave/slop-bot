@@ -73,8 +73,6 @@ def _make(db, slot=None, scene_key=None, attempt=0):
     cfg = config()
     if cfg.get("emergency_pause"):
         raise ValueError("Pipeline is paused")
-    if not cloudflare.available():
-        raise ValueError("Cloudflare connection missing; no paid fallback")
     try:
         research = scout.daily(db)
     except Exception:
@@ -127,6 +125,8 @@ def _make(db, slot=None, scene_key=None, attempt=0):
             ready.get("quality", {}).get("passed")
             and ready.get("quality", {}).get("review_version") == REVIEW_VERSION
         )
+        if not prepared and not cloudflare.available():
+            raise ValueError("Unreviewed draft requires Cloudflare")
         p = (
             copy.deepcopy(ready)
             if prepared

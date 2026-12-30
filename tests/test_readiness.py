@@ -17,6 +17,13 @@ class ReadinessTests(unittest.TestCase):
         self.cfg = {"generation_enabled": True, "posts_per_day": 2, "timezone": "UTC"}
 
     def test_fill_one_then_refill_after_consumption_without_stockpiling(self):
+        # A Peter episode cannot fill the regular explainer buffer.
+        episode = new_job(self.db, "pre-seed", "series:reviewed")
+        self.db.execute(
+            "UPDATE jobs SET status='rendered',approved=1 WHERE id=?", (episode,)
+        )
+        self.db.commit()
+
         def make(db, slot):
             ident = new_job(db, "test", slot)
             db.execute(

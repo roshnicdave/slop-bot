@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 from . import first_investor as g
 
-SCENES = {"desk", "phone", "reaction", "rack", "route", "gate", "receipt"}
+SCENES = {"lab", "desk", "phone", "reaction", "rack", "route", "gate", "receipt"}
 FPS = 24
 
 
@@ -27,6 +27,10 @@ def validate(plan):
     shots = plan["shots"]
     if not 1 <= len(shots) <= 16:
         raise ValueError("Expected 1–16 shots")
+    if any(s.get("scene") == "lab" for s in shots):
+        from cyberquiz.scenarios import validate as validate_lab
+
+        validate_lab(plan["lab"])
     for s in shots:
         if s["scene"] not in SCENES or s.get("actor", 0) not in (0, 1):
             raise ValueError("Unknown scene or actor")
@@ -86,7 +90,7 @@ def voice(plan, folder, paid):
     return order
 
 
-def frame(s, i, v, t, phrase):
+def frame(s, i, v, t, phrase, lab=None):
     im = Image.new("RGB", (720, 1280), g.ink)
     g.d = ImageDraw.Draw(im)
     g.t, g.u, g.shot = t, v, i
@@ -118,6 +122,36 @@ def frame(s, i, v, t, phrase):
             g.tag(335, 173, label, g.ink, g.milk, 29)
         if result and v > 0.46:
             g.bubble(337, 746, result, color, 30)
+    elif scene == "lab":
+        from cyberquiz.clean_visual import diagram
+
+        phase = s["phase"]
+        fixed = phase == "fix"
+        g.tag(
+            342,
+            175,
+            {"question": "YOUR CALL", "reveal": "THE CLUE", "fix": "AFTER THE FIX"}[
+                phase
+            ],
+            g.ink,
+            g.lime if fixed else g.amber,
+            30,
+        )
+        diagram(g.d, lab, fixed)
+        if phase == "question":
+            g.rect(92, 689, int(504 * (1 - v)) + 1, 9, g.amber)
+            for j, option in enumerate(lab["options"]):
+                g.txt(340, 736 + 41 * j, "ABCD"[j] + ". " + option, 28, g.milk, 566)
+        else:
+            g.txt(
+                340,
+                742,
+                lab["fix"] if fixed else lab["answer"],
+                40,
+                g.lime if fixed else g.amber,
+                570,
+            )
+        g.txt(340, 287, lab["question"].replace("\n", " "), 32, g.milk, 585)
     elif scene == "receipt":
         y = round(1160 - 913 * g.smooth(v * 4))
         g.rect(94, y, 504, 555, g.paper, 18)
@@ -265,7 +299,14 @@ def render(plan, paths, tmp):
             i = max(j for j, (start, _) in enumerate(spans) if start <= t)
             start, duration = spans[i]
             phrase = next(p for a, p in reversed(cues) if a <= t)
-            im = frame(plan["shots"][i], i, min(1, (t - start) / duration), t, phrase)
+            im = frame(
+                plan["shots"][i],
+                i,
+                min(1, (t - start) / duration),
+                t,
+                phrase,
+                plan.get("lab"),
+            )
             if n == round((start + 0.75 * duration) * FPS):
                 sheet.paste(im.resize((135, 240)), (135 * (i % 4), 240 * (i // 4)))
             proc.stdin.write(im.tobytes())

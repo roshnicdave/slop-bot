@@ -1,0 +1,12 @@
+{
+ "broadcast":["Headcount","Peter rented a PC to make our office look staffed.","He picked the last address. The new hire stayed offline.","Employee number 3","It finally came online. He joined our standup twice.","Peter (2)"],
+ "duplicate":["Twin Founders","Peter cloned my laptop so he could cover my interview.","He copied the static IP too. We kept dropping out.","Final round","We both rejoined. The recruiter asked which one was Brian.","Brian and Brian"],
+ "pool":["Plus One","Our demo night sold out before anyone arrived.","The first guest couldn't get an address. I checked the leases.","Guest list full","Peter had given both demo tablets a seat.","Tablets attending: 2"],
+ "cache":["Stealth Mode","My ex got our old homepage. Her new boyfriend got the redesign.","Peter thought we were running an experiment.","Two different sites","We fixed it. Now both of them know we're hiring unpaid interns.","Equity only"],
+ "acl":["Internal Only","Peter made a careers page so I could apply for my own job.","My office PC couldn't even open it.","Access denied","I finally saw the salary. I applied twice.","More than I make"],
+ "trunk":["Upstairs","Peter put the interns upstairs to give them their own floor.","Their VLAN never made it past the stairs.","Office tour","Once the link worked, they sent us their first invoice.","Rent for upstairs"],
+ "tls":["Trust Issues","Peter bought a domain just to propose to his girlfriend.","Her browser warned her before he could.","Not private","She reopened it after the fix. He'd added a monthly plan.","Marriage Pro"],
+ "url":["First Recruiter","Peter got his first recruiter message since dropping out.","The login link looked almost right.","Sign in to continue","He closed it. I asked what the job paid. He knew to the cent.","Saved the listing"],
+ "mtu":["Size Matters","Peter sent me a tiny ping and declared our network fixed.","I tried a bigger one.","Demo in 5 minutes","He updated the incident report before I finished testing.","Small customers only"],
+ "route":["Priority Support","Peter promised our first paying customer a dedicated route.","I checked where the router would send her packet.","VIP support","Mom finally got through. She wanted to cancel.","Customer count: 0"]
+}

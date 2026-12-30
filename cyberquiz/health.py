@@ -52,7 +52,8 @@ def findings(db, cfg, clock=None, services=None):
     enabled = not cfg.get("emergency_pause")
     if enabled and cfg.get("generation_enabled"):
         ready = db.execute(
-            "SELECT 1 FROM jobs WHERE approved=1 AND status IN ('rendered','container_created') LIMIT 1"
+            "SELECT 1 FROM jobs WHERE approved=1 AND status IN ('rendered','container_created') "
+            "AND COALESCE(slot,'') NOT LIKE 'series:%' LIMIT 1"
         ).fetchone()
         active = db.execute(
             "SELECT 1 FROM jobs WHERE status IN ('drafting','voice','rendering') LIMIT 1"

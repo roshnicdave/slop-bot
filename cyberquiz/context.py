@@ -34,7 +34,7 @@ def animations(db):
     for row in series.queue(db):
         plan = json.loads(row["plan"])
         review = series.state(db, plan, clock) if row["status"] == "series_wait" else row["status"]
-        result.append({"title": plan["title"], "review": review, "lesson": plan["lesson"]})
+        result.append({"title": plan["title"], "review": review, "lesson": plan["lesson"], "until": plan.get("review_until")})
     return result
 
 
@@ -46,7 +46,8 @@ def read(db, resource):
     if resource == "performance":
         from .learning import growth
 
-        return growth(db)
+        from .desk import report
+        return {"matched_72h": report(db), **growth(db)}
     if resource == "queue":
         jobs = rows(
             db,
@@ -56,7 +57,7 @@ def read(db, resource):
         ready = rows(
             db,
             "jobs",
-            "SELECT id,created,plan FROM jobs WHERE approved=1 AND status IN ('rendered','container_created') ORDER BY created LIMIT 3",
+            "SELECT id,created,plan FROM jobs WHERE approved=1 AND status IN ('rendered','container_created') AND COALESCE(slot,'') NOT LIKE 'series:%' ORDER BY created LIMIT 3",
         )
         published = rows(
             db,
@@ -105,7 +106,7 @@ def read(db, resource):
         return {
             "animation_queue": animations(db),
             "ready_count": db.execute(
-                "SELECT COUNT(*) FROM jobs WHERE approved=1 AND status IN ('rendered','container_created')"
+                "SELECT COUNT(*) FROM jobs WHERE approved=1 AND status IN ('rendered','container_created') AND COALESCE(slot,'') NOT LIKE 'series:%'"
             ).fetchone()[0],
             "published_total": db.execute(
                 "SELECT COUNT(*) FROM jobs WHERE status='published'"
@@ -121,7 +122,7 @@ def read(db, resource):
                 "preferences",
                 "SELECT id,user_id,text,created FROM preferences ORDER BY id DESC LIMIT 8",
             ),
-            "storage": "SQLite preferences table on AWS; persisted across restarts. Daily research reads the latest preference and script drafting reads the latest eight. Advice guides later candidates; it does not rewrite already rendered videos.",
+            "storage": "SQLite preferences table on the worker; persisted across restarts. Daily research reads the latest preference and script drafting reads the latest eight. Advice guides later candidates; it does not rewrite already rendered videos.",
         }
     if resource == "activity":
         return {
@@ -291,7 +292,17 @@ def snapshot(db):
         "SELECT 1 FROM jobs WHERE status IN ('publish_unknown','container_submitting')"
     ).fetchone():
         blockers.append("publication_outcome_unknown")
-    if queue["ready_count"] == 0:
+    from .series import next_animation
+
+    required = next_animation(db, cfg)
+    queue["required"] = {True: "Peter", False: "regular explainer", None: None}[required]
+    if required:
+        cuts = queue["animation_queue"]
+        if not cuts:
+            blockers.append("Peter_preview_missing")
+        elif cuts[0]["review"] not in ("approved", "elapsed", "rendered", "container_created"):
+            blockers.append("Peter_" + cuts[0]["review"])
+    elif queue["ready_count"] == 0:
         blockers.append("no_staged_reel")
     return {
         "observed_at": now(),

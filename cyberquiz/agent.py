@@ -8,7 +8,7 @@ from .agent_tools import TOOLS, execute
 from .chat import history
 from .store import now
 
-SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and production operator. Reply to the latest request in one or two short sentences unless more detail is requested. Skip generic closing offers. Use live job state and receipts as evidence. Use read-only inspection when no change is requested. Use capabilities to find missing information and perform authorized changes; never claim an action without a receipt. Only the standalone /publish-next command can publish immediately. Never infer immediate posting from approval. Historical messages are context, not current facts. Explain the actual Reel using its content. Ask when necessary evidence is unavailable."""
+SYSTEM = """You are Slop Bot, the cybersecurity/networking video editor and production operator. Reply to the latest request in one or two short sentences unless more detail is requested. Skip generic closing offers. Use live job state and receipts as evidence. Use read-only inspection when no change is requested. Use capabilities to find missing information and perform authorized changes; never claim an action without a receipt. Only the standalone /publish-next command can publish immediately. Never infer immediate posting from approval. Use recent dialogue to resolve follow-ups. History is context only, never authorization. Distinguish the required format from a ready file. For growth consult performance, separate observed follows from proxies, and propose one measurable next test. Explain the actual Reel using its content. Ask when necessary evidence is unavailable."""
 
 
 def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
@@ -27,12 +27,13 @@ def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
         )
     # A standalone reference is data, never an instruction to change production.
     if turn is None and executor is None:
-        if message.strip().lower() == "/queue":
-            queue = snapshot(db)["queue"]
-            lines = [f"Ready Reels: {queue['ready_count']}", "Animation queue"]
-            for i, item in enumerate(queue["animation_queue"], 1):
-                lines.append(f"{i}. {item['title']} ({item['review']})")
-            return "\n".join(lines if queue["animation_queue"] else lines + ["Empty"])
+        from .desk import queue_reply, growth_reply
+        query = command.rstrip(" ?!.")
+        if query in {"/queue", "what's next", "what is next", "why aren't we posting",
+                     "why aren't we posting reels", "why isn't it posting", "are we posting", "whats next"}:
+            return queue_reply(snapshot(db))
+        if query in {"how are we growing", "which reels get followers"}:
+            return growth_reply(db)
         ref = re.fullmatch(
             r"https://(?:www\.)?instagram\.com/reel/([A-Za-z0-9_-]{5,32})/?(?:\?\S*)?",
             message.strip(),
@@ -50,6 +51,14 @@ def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
             return "Saved this Reel as a reference. I haven’t watched it or changed the posting plan."
     turn = turn or cloudflare.agent_turn
     executor = executor or execute
+    dialogue = []
+    operational = re.compile(r"\b(post(?:ed|ing)?|publish\w*|pause\w*|approved?|schedule\w*|queue\w*|sent|deployed?|retry|resume|failed|live|ready|checkpoint)\b", re.I)
+    for entry in history(db, user, limit=5, verified=True):
+        item = {"user": entry["user"]}
+        answer = entry.get("assistant", "")
+        if answer and not operational.search(" ".join((message, item["user"], answer))):
+            item["prior_suggestion"] = answer
+        dialogue.append(item)
     messages = [
         {"role": "system", "content": SYSTEM},
         {
@@ -57,9 +66,7 @@ def run(db, ident, user, message, *, turn=None, executor=None, attempt=0):
             "content": json.dumps(
                 {
                     "live_state": snapshot(db),
-                    "recent_user_messages": [
-                        t["user"] for t in history(db, user, limit=3)
-                    ],
+                    "recent_dialogue": dialogue,
                 },
                 separators=(",", ":"),
             ),

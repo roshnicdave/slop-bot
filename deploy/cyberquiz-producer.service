@@ -1,0 +1,16 @@
+[Unit]
+Description=Prepare a reviewed Pre-Seed Peter episode on Google
+After=network-online.target
+[Service]
+Type=oneshot
+User=slop
+WorkingDirectory=/home/slop/cyber-quiz
+Environment=PATH=/home/slop/cyber-quiz/.venv/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/slop/cyber-quiz/.venv/bin/python -m studio.producer
+TimeoutStartSec=24min
+Nice=15
+CPUQuota=85%
+MemoryMax=330M
+UMask=0077
+PrivateTmp=true
+NoNewPrivileges=true

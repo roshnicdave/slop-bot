@@ -69,3 +69,11 @@ Compare net account follower growth over equal seven-day intervals. At comparabl
 ## Previewing ahead
 
 Up to three episodes can wait in posting order. When status returns a nonempty append_after, use that exact ID as after in new metadata. All earlier cuts must be cleared. A new owner reply can still hold any queued cut. For changes use replaces alone and keep the original position. Never fill a held slot with another Reel.
+
+## Google producer
+
+The production host runs `cyberquiz-producer.timer` with Pacific time specified in the timer. The 10:15, 13:15 and 16:15 checks share one daily work file. The timer is independent of Instagram publishing. Keep local scheduled generation paused while this is active.
+
+The producer varies solver-checked networking labs. It uses one authored skit per lab before requesting new writing and independent review through the existing free quota. Each episode keeps its private plan, audio cache, final video and queue receipt under data/studio. Owner edits on managed episodes use the same lab and a new review window on the next production day. A manual episode, attachment or hold may require intervention. Never retry uncertain paid requests or Telegram deliveries.
+
+The explainer buffer counts only regular Reels. Strict alternation still applies across days. The regular editor compares similar-age openings. Experiments require ten observations per arm and favor per-Reel follows. Without attributable follows in either arm, they measure saves plus shares per thousand reached and label that outcome separately.

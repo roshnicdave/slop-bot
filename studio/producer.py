@@ -65,8 +65,8 @@ def ask(db, key, instruction, data):
             {"role": "user", "content": json.dumps(data)},
         ],
         kind="drafting",
-        model=cloudflare.DRAFTER if key.endswith(":writer") else cloudflare.EDITOR,
-        max_tokens=1000 if key.endswith(":writer") else 360,
+        model=cloudflare.EDITOR,
+        max_tokens=420,
     )
 
 
@@ -118,11 +118,24 @@ def write(db, key, p, notes):
             else ask(
                 db,
                 op + ":writer",
-                "Study the six-part example, then change the personal stakes, location and payoff. The reveal is a prop, never the answer key. Never mention a quiz. Write one original tiny comedy about Peter and his adult cofounder chasing YC in the Bay Area. "
-                "The technical lesson is already recorded separately. Never explain technology. The symptom stops a task Peter secretly wanted to do. After the fix we see what that task actually was. Start with Peter doing something specific. Include owner edits. Write complete spoken sentences. "
-                "Write like a friend. Show a prop that betrays the founder. No setup filler, slurs, sexual content, real people, new technical claims, fake trends, slogans or URLs. "
-                "Use results for inspiration only. Avoid previous plots. JSON strings title (3 words), hook (under 12 words), setup (under 12 words), prop (screen text under 20 characters), payoff (under 14 words), reveal (screen text under 20 characters).",
-                brief,
+                "You write the opening and ending of a 30-second comedy. Peter and his cofounder are broke adults running a startup. "
+                "The middle already explains the network problem and fixes it. Do not write any technical terms or guesses. "
+                "Choose ONE embarrassing secret. Hook: Peter urgently needs to complete a specific online task, giving an innocent excuse. "
+                "Setup: The task is stuck because of the symptom. Prop: the unfinished task. "
+                "Payoff: once the connection works, the very same task completes and exposes the secret. Reveal: the incriminating detail on its confirmation screen. "
+                "Example structure only: Peter needed his laptop online to pay our first employee. The transfer was stuck. When it cleared, my own bank balance went down. Recipient: Peter. "
+                "Use new material and honor feedback. No real people, sexual content, slurs or URLs. "
+                "Return the entire object {title:string,hook:string,setup:string,prop:string,payoff:string,reveal:string}. Max 18 characters per title/prop/reveal. Other fields max 12 words each.",
+                (
+                    {
+                        "original": notes["previous"],
+                        "required_story_edits": notes["edits"],
+                        "symptom": p["question"],
+                        "revision": brief.get("revision"),
+                    }
+                    if notes
+                    else brief
+                ),
             )
         )
         if not all(
@@ -155,11 +168,21 @@ def write(db, key, p, notes):
             else ask(
                 db,
                 op + ":review",
-                "Independent story editor. Check a fictional skit wrapped around a networking lab. Pass only if coherent, safe, no invented technical claims, payoff connects to setup and lab, not a repeat. "
+                "Independent editor. The order is hook, setup, the supplied lab question with explanation and fix spoken verbatim, then payoff. The skit need not explain the lab again. Pass only if coherent, safe, no invented technical claims, payoff connects to setup and lab, not a repeat. "
                 'Require the owner edits if provided. The fictional characters may act in the story. Return {"pass":true or false,"reason":"short explanation"}.',
                 dict(lab=facts, story=story, feedback=notes, avoid=history),
             )
         )
+        if (
+            notes
+            and story["payoff"] == render.speech(notes["previous"][-1])
+            and story["hook"] == render.speech(notes["previous"][0])
+            and story["setup"] == render.speech(notes["previous"][1])
+        ):
+            brief["revision"] = (
+                "The owner requested changes. Do not submit the unchanged script."
+            )
+            continue
         if review.get("pass") is True and not any(
             story["hook"] in prev for prev in history if not notes
         ):
@@ -180,7 +203,10 @@ def write(db, key, p, notes):
                 ),
             )
             return dict(plan=plan, meta=meta)
-        brief["revision"] = str(review.get("reason"))[:200]
+        brief["revision"] = {
+            "discard": story,
+            "reason": str(review.get("reason"))[:200],
+        }
     raise ValueError("Story needs another draft")
 
 
